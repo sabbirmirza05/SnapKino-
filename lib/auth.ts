@@ -1,4 +1,5 @@
 import 'server-only'
+import { isOwnerEmail } from '@/lib/admin-email'
 import { createClient } from '@/lib/supabase/server'
 
 export async function getAdminSession() {
@@ -7,6 +8,8 @@ export async function getAdminSession() {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return { supabase, user: null, isAdmin: false, isStaff: false }
+
+  if (!isOwnerEmail(user.email)) return { supabase, user, isAdmin: false, isStaff: false }
 
   const { data } = await supabase
     .from('admin_users')

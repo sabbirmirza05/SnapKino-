@@ -1,7 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isOwnerEmail } from '@/lib/admin-email'
 
-const PUBLIC_ADMIN_PATHS = ['/admin/login', '/admin/setup']
+const PUBLIC_ADMIN_PATHS = ['/admin/login']
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request })
@@ -44,11 +45,18 @@ export async function proxy(request: NextRequest) {
     !user
   ) {
     const url = request.nextUrl.clone()
-    url.pathname = '/admin/login'
+    url.pathname = '/login'
     url.search = ''
+    url.searchParams.set('next', pathname)
     const redirect = NextResponse.redirect(url)
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c))
     return redirect
+  }
+
+  if (user && !isOwnerEmail(user.email) && !PUBLIC_ADMIN_PATHS.includes(pathname)) {
+    return pathname.startsWith('/api/admin')
+      ? NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      : NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 })
   }
 
   return response
