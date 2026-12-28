@@ -1,6 +1,6 @@
-import { requireAdmin } from '@/lib/auth'
+import { requireStaff } from '@/lib/auth'
 export async function GET() {
-  const session = await requireAdmin().catch(() => null)
+  const session = await requireStaff().catch(() => null)
   if (!session) return new Response('Forbidden', { status: 403 })
   const cols = ['order_code', 'created_at', 'customer_name', 'phone', 'district', 'thana', 'address', 'payment_method', 'payment_status', 'trx_id', 'status', 'total', 'tracking_id']
   const rows: Record<string, unknown>[] = []

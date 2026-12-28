@@ -4,6 +4,7 @@ async function login(f: FormData) {
   'use server'
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email: String(f.get('email')), password: String(f.get('password')) })
+  if (!error) await supabase.rpc('claim_first_admin')
   redirect(error ? '/admin/login?error=1' : '/admin/orders')
 }
 export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {

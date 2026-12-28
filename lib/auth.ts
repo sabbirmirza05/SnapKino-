@@ -6,15 +6,15 @@ export async function getAdminSession() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) return { supabase, user: null, isAdmin: false }
+  if (!user) return { supabase, user: null, isAdmin: false, isStaff: false }
 
   const { data } = await supabase
     .from('admin_users')
-    .select('user_id')
+    .select('role, active')
     .eq('user_id', user.id)
     .maybeSingle()
 
-  return { supabase, user, isAdmin: Boolean(data) }
+  return { supabase, user, isAdmin: Boolean(data?.active && data.role === 'super_admin'), isStaff: Boolean(data?.active) }
 }
 
 export class ForbiddenError extends Error {
@@ -27,5 +27,11 @@ export class ForbiddenError extends Error {
 export async function requireAdmin() {
   const session = await getAdminSession()
   if (!session.user || !session.isAdmin) throw new ForbiddenError()
+  return session as typeof session & { user: NonNullable<typeof session.user> }
+}
+
+export async function requireStaff() {
+  const session = await getAdminSession()
+  if (!session.user || !session.isStaff) throw new ForbiddenError()
   return session as typeof session & { user: NonNullable<typeof session.user> }
 }
